@@ -2,9 +2,10 @@ function ret = threaded_summation(vals)
     ret = sum(vals);
 end
 
-delete(gcp('nocreate'))
+delete(gcp('nocreate'));
+% Clears previous configurations so it can be run again
 vals = 1:100000;
-num_threads = 6;
+num_threads = 6; % Limited by default to the number of physical cores on your cpu
 dims = floor(length(vals)/num_threads) * ones(1,num_threads);
 correction = mod(length(vals),num_threads);
 for x = 1:correction

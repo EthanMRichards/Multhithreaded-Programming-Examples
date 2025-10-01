@@ -7,6 +7,7 @@
 long long int threaded_rets[8];
 
 long long int summation(int vals[], int len){
+    //returns a scalar summation of every value in the array
     long long int sum = 0;
     for(int x = 0; x < len; x++){
         sum += (long)vals[x];
@@ -15,6 +16,9 @@ long long int summation(int vals[], int len){
 }
 
 int* cumsum(int vals[], int len) {
+    //returns an array of the sums of values up to and including that index
+    //[1, 1+2, 1+2+3, ...]
+
     int* ret = (int*)calloc(len+1, sizeof(int));
     ret[0] = 0;
     ret[1] = vals[0];
@@ -25,6 +29,7 @@ int* cumsum(int vals[], int len) {
 }
 
 void threaded_sums(int vals[], int len, int idx){
+    //wrapper function to be called within the thread loop
     threaded_rets[idx] = summation(vals, len);
     free(vals);
 }
@@ -35,14 +40,21 @@ int main(int argc, char** argv){
     for(int x = 1; x <= len; x++){
         vals[x-1] = x;
     }
+    //Fill an array with values from 1 to 100000
 
     const int num_threads = 8;
     int* chunk_lens = (int*)calloc(num_threads, sizeof(int));
     int chunk_len = len / num_threads;
     int corrections = len % num_threads;
+    // Chunk length gets the approximate integer qoutient of tasks per thread
+    // However if len is not a multiple of num_threads then we will miss some indeces
+    // Corrections accounts for this (it is redundant in this example)
+
+
     for(int x = 0; x < num_threads; x++){
         chunk_lens[x] = chunk_len + ((x < corrections) ? 1 : 0);
     }
+    //This fills an array with individual chunk lengths based off corrections and chunk_len
 
     int**chunks = (int**)calloc(num_threads, sizeof(int*));
     for (int x = 0; x < num_threads; x++){
@@ -62,6 +74,8 @@ int main(int argc, char** argv){
         }
         idx = 0;
     }
+    // fills each sub array with the value at the corresponding index
+
     std::thread threads[num_threads];
     for (int x = 0; x < num_threads; x++){
         threads[x] = std::thread(threaded_sums, chunks[x], chunk_lens[x], x);
@@ -69,13 +83,16 @@ int main(int argc, char** argv){
     for (int x = 0; x < num_threads; x++){
         threads[x].join();
     }
+    // waits for each thread to finish
+
     long long int threaded_sum = 0;
     for (int x = 0; x < num_threads; x++){
         threaded_sum += threaded_rets[x];
     }
+    // sums the returns of the individual threads 
+
     printf("%lld\n",threaded_sum);
     printf("%lld\n",summation(vals, (int)len));
-
 
     //frees
     free(chunks);
